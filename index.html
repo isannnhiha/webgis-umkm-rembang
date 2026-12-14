@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebGIS Persebaran UMKM Kabupaten Rembang (2023–2024)</title>
+  <meta name="description" content="Analisis Perbandingan Persebaran UMKM Kabupaten Rembang Tahun 2023 dan 2024 berbasis WebGIS interaktif dengan data Excel dan peta QGIS.">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar" id="navbar">
+    <div class="container navbar-inner">
+      <a href="#beranda" class="brand" data-nav="beranda">
+        <img src="assets/images/logo-rembang.svg" alt="Logo WebGIS UMKM Rembang" class="brand-logo">
+        <div class="brand-text">
+          <span class="brand-title">WebGIS UMKM</span>
+          <span class="brand-subtitle">Kabupaten Rembang</span>
+        </div>
+      </a>
+
+      <button class="nav-toggle" id="nav-toggle" aria-label="Buka menu navigasi" aria-expanded="false">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+
+      <nav class="nav-menu" id="nav-menu" aria-label="Navigasi utama">
+        <a href="#beranda" class="nav-link active" data-page="beranda">
+          <i class="fa-solid fa-house"></i>
+          <span>Beranda</span>
+        </a>
+        <a href="#peta" class="nav-link" data-page="peta">
+          <i class="fa-solid fa-map-location-dot"></i>
+          <span>Peta Persebaran</span>
+        </a>
+        <a href="#data" class="nav-link" data-page="data">
+          <i class="fa-solid fa-table"></i>
+          <span>Data UMKM</span>
+        </a>
+        <a href="#perbandingan" class="nav-link" data-page="perbandingan">
+          <i class="fa-solid fa-chart-column"></i>
+          <span>Perbandingan</span>
+        </a>
+        <a href="#tentang" class="nav-link" data-page="tentang">
+          <i class="fa-solid fa-circle-info"></i>
+          <span>Tentang</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Global Status / Alert Banner -->
+  <div id="global-alert" class="global-alert hidden" role="alert">
+    <div class="container global-alert-inner">
+      <div class="global-alert-content">
+        <i id="global-alert-icon" class="fa-solid fa-circle-exclamation"></i>
+        <span id="global-alert-message">Memuat data...</span>
+      </div>
+      <button id="global-alert-close" class="global-alert-close" aria-label="Tutup pemberitahuan">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- ===================== 1. HALAMAN BERANDA ===================== -->
+    <section id="page-beranda" class="page-section active" data-section="beranda">
+      <div class="container">
+        <!-- Hero Card -->
+        <div class="hero-card">
+          <div class="hero-pattern" aria-hidden="true"></div>
+          <div class="hero-body">
+            <div class="hero-badge">
+              <i class="fa-solid fa-earth-asia"></i>
+              <span>Sistem Informasi Geografis &bull; Jawa Tengah</span>
+            </div>
+            <h1 class="hero-title">Persebaran UMKM Kabupaten Rembang</h1>
+            <p class="hero-subtitle">Analisis Perbandingan Data UMKM Tahun 2023 dan 2024</p>
+            <p class="hero-desc">
+              Platform WebGIS interaktif untuk memvisualisasikan sebaran spasial, memantau dinamika pertumbuhan, dan menganalisis perbandingan jumlah Usaha Mikro, Kecil, dan Menengah (UMKM) di seluruh kecamatan Kabupaten Rembang berdasarkan data resmi dan pemetaan QGIS.
+            </p>
+            <div class="hero-actions">
+              <button class="btn btn-primary" data-go="peta">
+                <i class="fa-solid fa-map-location-dot"></i>
+                <span>Buka Peta Persebaran</span>
+              </button>
+              <button class="btn btn-accent" data-go="perbandingan">
+                <i class="fa-solid fa-chart-line"></i>
+                <span>Analisis Perbandingan</span>
+              </button>
+              <button class="btn btn-outline-light" data-go="data">
+                <i class="fa-solid fa-table-list"></i>
+                <span>Lihat Data Tabel</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-side-summary">
+            <div class="mini-geo-card">
+              <div class="mini-geo-header">
+                <i class="fa-solid fa-compass"></i>
+                <span>Cakupan Wilayah</span>
+              </div>
+              <div class="mini-geo-value" id="home-kecamatan-count">-</div>
+              <div class="mini-geo-label">Kecamatan di Kab. Rembang</div>
+              <div class="mini-geo-divider"></div>
+              <div class="mini-geo-meta">
+                <div>
+                  <span class="meta-k">Sumber Data</span>
+                  <a href="https://data.rembangkab.go.id/id/dataset/?tags=UMKM&amp;organization=dinindakopukm" target="_blank" rel="noopener noreferrer" class="meta-v meta-link" title="Buka Portal Satu Data Kabupaten Rembang (Dindagkopukm)">
+                    Dindagkopukm Kab. Rembang <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                  </a>
+                </div>
+                <div>
+                  <span class="meta-k">Periode Analisis</span>
+                  <span class="meta-v">2023 &ndash; 2024</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Kartu Informasi Statistik -->
+        <div class="section-header">
+          <div>
+            <h2>Ringkasan Statistik UMKM</h2>
+            <p>Seluruh angka dihitung secara otomatis dari file Excel data UMKM Kabupaten Rembang.</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card stat-blue-dark">
+            <div class="stat-icon">
+              <i class="fa-solid fa-store"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-label">Total UMKM Tahun 2023</span>
+              <strong class="stat-value" id="stat-total-2023">-</strong>
+              <span class="stat-foot" id="stat-foot-2023">Menunggu data Excel</span>
+            </div>
+          </article>
+
+          <article class="stat-card stat-blue-light">
+            <div class="stat-icon">
+              <i class="fa-solid fa-shop"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-label">Total UMKM Tahun 2024</span>
+              <strong class="stat-value" id="stat-total-2024">-</strong>
+              <span class="stat-foot" id="stat-foot-2024">Menunggu data Excel</span>
+            </div>
+          </article>
+
+          <article class="stat-card stat-green">
+            <div class="stat-icon">
+              <i class="fa-solid fa-arrow-trend-up"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-label">Selisih Jumlah UMKM</span>
+              <strong class="stat-value" id="stat-diff">-</strong>
+              <span class="stat-foot" id="stat-foot-diff">Perubahan 2023 ke 2024</span>
+            </div>
+          </article>
+
+          <article class="stat-card stat-teal">
+            <div class="stat-icon">
+              <i class="fa-solid fa-percent"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-label">Persentase Pertumbuhan</span>
+              <strong class="stat-value" id="stat-growth">-</strong>
+              <span class="stat-foot" id="stat-foot-growth">Laju pertumbuhan tahunan</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Highlight Cards -->
+        <div class="home-insights-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h3><i class="fa-solid fa-trophy text-accent"></i> Sorotan Wilayah</h3>
+              <button class="link-btn" data-go="perbandingan">Detail Analisis <i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+            <div class="highlight-list" id="home-highlights">
+              <div class="empty-placeholder">Memuat sorotan analisis wilayah...</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3><i class="fa-solid fa-layer-group text-primary"></i> Akses Cepat Fitur WebGIS</h3>
+            </div>
+            <div class="quick-features">
+              <button class="quick-feature-item" data-go="peta">
+                <div class="qf-icon bg-blue"><i class="fa-solid fa-map"></i></div>
+                <div class="qf-text">
+                  <strong>Peta Choropleth Interaktif</strong>
+                  <span>Gradasi warna biru per kecamatan dengan pemilih tahun 2023 &amp; 2024.</span>
+                </div>
+                <i class="fa-solid fa-chevron-right qf-arrow"></i>
+              </button>
+              <button class="quick-feature-item" data-go="data">
+                <div class="qf-icon bg-sky"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+                <div class="qf-text">
+                  <strong>Eksplorasi Data Kecamatan</strong>
+                  <span>Cari, urutkan, dan filter tabel data UMKM langsung dari Excel.</span>
+                </div>
+                <i class="fa-solid fa-chevron-right qf-arrow"></i>
+              </button>
+              <button class="quick-feature-item" data-go="perbandingan">
+                <div class="qf-icon bg-green"><i class="fa-solid fa-chart-pie"></i></div>
+                <div class="qf-text">
+                  <strong>Visualisasi &amp; Grafik Pertumbuhan</strong>
+                  <span>Grafik batang, selisih pertumbuhan, dan proporsi sebaran UMKM.</span>
+                </div>
+                <i class="fa-solid fa-chevron-right qf-arrow"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 2. HALAMAN PETA PERSEBARAN ===================== -->
+    <section id="page-peta" class="page-section" data-section="peta">
+      <div class="container">
+        <div class="page-header-bar">
+          <div>
+            <h1><i class="fa-solid fa-map-location-dot"></i> Peta Persebaran UMKM</h1>
+            <p>Visualisasi spasial batas administrasi kecamatan Kabupaten Rembang hasil ekspor QGIS.</p>
+          </div>
+          <div class="year-switcher" role="group" aria-label="Pilih Tahun Peta">
+            <span class="switcher-label">Tahun Data:</span>
+            <button class="year-btn" data-map-year="2023">
+              <i class="fa-regular fa-calendar"></i> 2023
+            </button>
+            <button class="year-btn active" data-map-year="2024">
+              <i class="fa-regular fa-calendar-check"></i> 2024
+            </button>
+          </div>
+        </div>
+
+        <div class="map-toolbar panel">
+          <div class="toolbar-group">
+            <label for="map-kecamatan-select"><i class="fa-solid fa-location-crosshairs"></i> Fokus Kecamatan:</label>
+            <select id="map-kecamatan-select" class="form-select">
+              <option value="">-- Seluruh Kabupaten Rembang --</option>
+            </select>
+          </div>
+
+          <div class="toolbar-group">
+            <label for="map-basemap-select"><i class="fa-solid fa-layer-group"></i> Peta Dasar:</label>
+            <select id="map-basemap-select" class="form-select">
+              <option value="osm" selected>OpenStreetMap</option>
+              <option value="light">Peta Abu-Abu Bersih (Esri)</option>
+              <option value="satellite">Citra Satelit</option>
+            </select>
+          </div>
+
+          <div class="toolbar-group toolbar-checkbox">
+            <label class="checkbox-label">
+              <input type="checkbox" id="toggle-admin-boundary" checked>
+              <span>Tampilkan Batas Administrasi</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="toggle-map-labels" checked>
+              <span>Label Kecamatan</span>
+            </label>
+          </div>
+
+          <button id="btn-reset-map" class="btn btn-sm btn-outline">
+            <i class="fa-solid fa-expand"></i> Reset Tampilan
+          </button>
+        </div>
+
+        <div class="map-layout">
+          <div class="map-wrapper panel">
+            <div id="map" class="leaflet-map-container" aria-label="Peta Interaktif Persebaran UMKM Kabupaten Rembang"></div>
+            <div id="map-empty-overlay" class="map-overlay hidden">
+              <div class="map-overlay-card">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <h3>Peta GeoJSON Tidak Dapat Dimuat</h3>
+                <p id="map-error-text">Pastikan file GeoJSON tersedia di folder <code>map/</code> dan website dijalankan melalui server lokal (Live Server).</p>
+              </div>
+            </div>
+          </div>
+
+          <aside class="map-sidebar">
+            <div class="panel map-info-panel">
+              <h3><i class="fa-solid fa-circle-info"></i> Info Peta Aktif</h3>
+              <div class="map-active-year-badge" id="map-active-year-badge">Menampilkan Data Tahun 2024</div>
+              <div class="map-kpi-pair">
+                <div class="map-kpi">
+                  <span>Total UMKM (<span id="map-kpi-year">2024</span>)</span>
+                  <strong id="map-kpi-total">-</strong>
+                </div>
+                <div class="map-kpi">
+                  <span>Rata-rata / Kec.</span>
+                  <strong id="map-kpi-avg">-</strong>
+                </div>
+              </div>
+              <p class="map-hint">
+                <i class="fa-solid fa-hand-pointer"></i> Klik salah satu wilayah kecamatan pada peta untuk melihat detail jumlah UMKM tahun 2023, 2024, selisih, dan persentase pertumbuhan.
+              </p>
+            </div>
+
+            <div class="panel map-legend-panel">
+              <h3><i class="fa-solid fa-palette"></i> Legenda Kepadatan UMKM</h3>
+              <p class="legend-sub" id="legend-subtitle">Klasifikasi Jumlah UMKM Tahun 2024</p>
+              <div id="map-legend-list" class="legend-list"></div>
+            </div>
+
+            <div class="panel map-selected-panel" id="map-selected-panel">
+              <h3><i class="fa-solid fa-map-pin"></i> Kecamatan Terpilih</h3>
+              <div id="map-selected-content" class="selected-empty">
+                Belum ada kecamatan dipilih. Klik poligon kecamatan di peta.
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 3. HALAMAN DATA UMKM ===================== -->
+    <section id="page-data" class="page-section" data-section="data">
+      <div class="container">
+        <div class="page-header-bar">
+          <div>
+            <h1><i class="fa-solid fa-table"></i> Data UMKM per Kecamatan</h1>
+            <p>Rekapitulasi jumlah UMKM Kabupaten Rembang tahun 2023 dan 2024 langsung dari file Excel.</p>
+          </div>
+          <div class="data-actions-bar">
+            <label class="btn btn-sm btn-outline upload-btn" title="Muat file Excel (.xlsx) lain tanpa mengubah kode">
+              <i class="fa-solid fa-file-excel"></i>
+              <span>Ganti File Excel</span>
+              <input type="file" id="excel-upload-input" accept=".xlsx,.xls" multiple hidden>
+            </label>
+            <button id="btn-reset-excel" class="btn btn-sm btn-outline hidden">
+              <i class="fa-solid fa-rotate-left"></i>
+              <span>Data Bawaan</span>
+            </button>
+            <button id="btn-export-csv" class="btn btn-sm btn-accent">
+              <i class="fa-solid fa-download"></i>
+              <span>Unduh CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter & Search Controls -->
+        <div class="panel table-controls">
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="table-search" placeholder="Cari nama kecamatan..." aria-label="Pencarian nama kecamatan">
+          </div>
+
+          <div class="control-item">
+            <label for="table-year-filter">Filter Tahun:</label>
+            <select id="table-year-filter" class="form-select">
+              <option value="all" selected>Semua (2023 &amp; 2024)</option>
+              <option value="2023">Tahun 2023</option>
+              <option value="2024">Tahun 2024</option>
+            </select>
+          </div>
+
+          <div class="control-item">
+            <label for="table-sort">Urutkan:</label>
+            <select id="table-sort" class="form-select">
+              <option value="default">Urutan Asli Excel</option>
+              <option value="total2024-desc">Jumlah UMKM 2024 (Tertinggi)</option>
+              <option value="total2024-asc">Jumlah UMKM 2024 (Terendah)</option>
+              <option value="total2023-desc">Jumlah UMKM 2023 (Tertinggi)</option>
+              <option value="total2023-asc">Jumlah UMKM 2023 (Terendah)</option>
+              <option value="diff-desc">Selisih Tertinggi</option>
+              <option value="diff-asc">Selisih Terendah</option>
+              <option value="growth-desc">Pertumbuhan (%) Tertinggi</option>
+              <option value="name-asc">Nama Kecamatan (A–Z)</option>
+            </select>
+          </div>
+
+          <div class="control-item">
+            <label for="table-page-size">Tampilkan:</label>
+            <select id="table-page-size" class="form-select">
+              <option value="5">5 baris</option>
+              <option value="10">10 baris</option>
+              <option value="all" selected>Semua</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Empty / Missing Data Notice -->
+        <div id="table-empty-notice" class="panel empty-data-notice hidden">
+          <i class="fa-solid fa-file-circle-exclamation"></i>
+          <div>
+            <h3>Data Excel Belum Tersedia atau Kosong</h3>
+            <p id="table-empty-reason">File Excel data UMKM belum dimasukkan ke folder <code>data/</code> atau tidak memiliki baris data yang valid. Silakan periksa file Excel Anda atau gunakan tombol <strong>Ganti File Excel</strong> di atas.</p>
+          </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="panel table-panel" id="table-panel">
+          <div class="table-responsive">
+            <table class="data-table" id="umkm-table">
+              <thead>
+                <tr>
+                  <th class="col-no">No.</th>
+                  <th class="sortable" data-sort-col="name">
+                    Nama Kecamatan <i class="fa-solid fa-sort"></i>
+                  </th>
+                  <th class="text-right sortable col-year-2023" data-sort-col="total2023">
+                    Jumlah UMKM 2023 <i class="fa-solid fa-sort"></i>
+                  </th>
+                  <th class="text-right sortable col-year-2024" data-sort-col="total2024">
+                    Jumlah UMKM 2024 <i class="fa-solid fa-sort"></i>
+                  </th>
+                  <th class="text-right sortable col-comparison" data-sort-col="diff">
+                    Selisih <i class="fa-solid fa-sort"></i>
+                  </th>
+                  <th class="text-right sortable col-comparison" data-sort-col="growth">
+                    Persentase Pertumbuhan <i class="fa-solid fa-sort"></i>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="umkm-table-body">
+                <tr>
+                  <td colspan="6" class="text-center">Memuat data dari Excel...</td>
+                </tr>
+              </tbody>
+              <tfoot id="umkm-table-foot"></tfoot>
+            </table>
+          </div>
+
+          <div class="table-footer-bar">
+            <div class="table-meta" id="table-meta-info">Menampilkan 0 data</div>
+            <div class="pagination" id="table-pagination"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 4. HALAMAN PERBANDINGAN ===================== -->
+    <section id="page-perbandingan" class="page-section" data-section="perbandingan">
+      <div class="container">
+        <div class="page-header-bar">
+          <div>
+            <h1><i class="fa-solid fa-chart-column"></i> Perbandingan UMKM Tahun 2023 &amp; 2024</h1>
+            <p>Visualisasi grafik dan ringkasan analisis perkembangan jumlah UMKM di seluruh kecamatan Kabupaten Rembang.</p>
+          </div>
+        </div>
+
+        <!-- D. Ringkasan Analisis Otomatis -->
+        <div class="analysis-summary-grid" id="analysis-summary-grid">
+          <article class="analysis-card">
+            <div class="ac-icon ac-blue"><i class="fa-solid fa-crown"></i></div>
+            <div class="ac-body">
+              <span class="ac-label">UMKM Tertinggi (2024)</span>
+              <strong class="ac-title" id="an-highest-kec">-</strong>
+              <span class="ac-sub" id="an-highest-val">-</span>
+            </div>
+          </article>
+
+          <article class="analysis-card">
+            <div class="ac-icon ac-slate"><i class="fa-solid fa-arrow-down-short-wide"></i></div>
+            <div class="ac-body">
+              <span class="ac-label">UMKM Terendah (2024)</span>
+              <strong class="ac-title" id="an-lowest-kec">-</strong>
+              <span class="ac-sub" id="an-lowest-val">-</span>
+            </div>
+          </article>
+
+          <article class="analysis-card">
+            <div class="ac-icon ac-green"><i class="fa-solid fa-rocket"></i></div>
+            <div class="ac-body">
+              <span class="ac-label">Pertumbuhan Tertinggi</span>
+              <strong class="ac-title" id="an-top-growth-kec">-</strong>
+              <span class="ac-sub" id="an-top-growth-val">-</span>
+            </div>
+          </article>
+
+          <article class="analysis-card">
+            <div class="ac-icon ac-amber"><i class="fa-solid fa-chart-simple"></i></div>
+            <div class="ac-body">
+              <span class="ac-label" id="an-decline-label">Penurunan Terbesar / Terendah</span>
+              <strong class="ac-title" id="an-low-growth-kec">-</strong>
+              <span class="ac-sub" id="an-low-growth-val">-</span>
+            </div>
+          </article>
+
+          <article class="analysis-card analysis-card-wide">
+            <div class="ac-icon ac-navy"><i class="fa-solid fa-chart-line"></i></div>
+            <div class="ac-body">
+              <span class="ac-label">Total Pertumbuhan Kabupaten Rembang (2023 &rarr; 2024)</span>
+              <strong class="ac-title" id="an-total-growth">-</strong>
+              <span class="ac-sub" id="an-total-growth-detail">-</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- A. Grafik Batang Perbandingan 2023 vs 2024 -->
+        <div class="panel chart-panel">
+          <div class="panel-header">
+            <div>
+              <h3><i class="fa-solid fa-chart-bar"></i> Perbandingan Jumlah UMKM Tahun 2023 dan 2024 per Kecamatan</h3>
+              <p class="panel-sub">Menampilkan jumlah total UMKM masing-masing kecamatan untuk tahun 2023 dan 2024.</p>
+            </div>
+          </div>
+          <div class="chart-container chart-tall">
+            <canvas id="chart-bar-comparison"></canvas>
+          </div>
+        </div>
+
+        <!-- B & C Charts Grid -->
+        <div class="charts-two-col">
+          <!-- B. Grafik Pertumbuhan (Selisih) -->
+          <div class="panel chart-panel">
+            <div class="panel-header">
+              <div>
+                <h3><i class="fa-solid fa-arrow-up-right-dots"></i> Pertumbuhan (Selisih) UMKM per Kecamatan</h3>
+                <p class="panel-sub" id="growth-chart-note">Menampilkan selisih jumlah UMKM (2024 &minus; 2023) beserta kecamatan pertumbuhan tertinggi &amp; terendah.</p>
+              </div>
+            </div>
+            <div class="chart-highlights-strip" id="growth-highlights-strip"></div>
+            <div class="chart-container">
+              <canvas id="chart-growth-diff"></canvas>
+            </div>
+          </div>
+
+          <!-- C. Grafik Doughnut Proporsi -->
+          <div class="panel chart-panel">
+            <div class="panel-header chart-header-flex">
+              <div>
+                <h3><i class="fa-solid fa-chart-pie"></i> Proporsi Persebaran UMKM</h3>
+                <p class="panel-sub">Persentase kontribusi tiap kecamatan terhadap total UMKM kabupaten.</p>
+              </div>
+              <div class="year-switcher year-switcher-sm" role="group" aria-label="Pilih Tahun Grafik Proporsi">
+                <button class="year-btn" data-pie-year="2023">2023</button>
+                <button class="year-btn active" data-pie-year="2024">2024</button>
+              </div>
+            </div>
+            <div class="chart-container">
+              <canvas id="chart-distribution-doughnut"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 5. HALAMAN TENTANG ===================== -->
+    <section id="page-tentang" class="page-section" data-section="tentang">
+      <div class="container">
+        <div class="page-header-bar">
+          <div>
+            <h1><i class="fa-solid fa-circle-info"></i> Tentang Proyek WebGIS</h1>
+            <p>Informasi mengenai tujuan pemetaan, sumber data, metodologi analisis, dan teknologi yang digunakan.</p>
+          </div>
+        </div>
+
+        <div class="about-grid">
+          <article class="panel about-card">
+            <div class="about-icon"><i class="fa-solid fa-globe"></i></div>
+            <h3>Tentang Proyek WebGIS</h3>
+            <p>
+              Website ini merupakan sistem informasi geografis berbasis web (<strong>WebGIS</strong>) yang dirancang untuk menyajikan, membandingkan, dan menganalisis persebaran Usaha Mikro, Kecil, dan Menengah (UMKM) di seluruh 14 kecamatan di Kabupaten Rembang, Provinsi Jawa Tengah pada tahun 2023 dan 2024.
+            </p>
+          </article>
+
+          <article class="panel about-card">
+            <div class="about-icon about-icon-green"><i class="fa-solid fa-bullseye"></i></div>
+            <h3>Tujuan Pemetaan Persebaran UMKM</h3>
+            <ul class="about-list">
+              <li>Memetakan konsentrasi dan ketimpangan distribusi UMKM antar kecamatan di Kabupaten Rembang secara visual.</li>
+              <li>Mengidentifikasi kecamatan dengan pertumbuhan tertinggi maupun wilayah yang memerlukan perhatian pembinaan usaha.</li>
+              <li>Menyediakan sarana eksplorasi data tabular dan grafik perbandingan yang mudah diakses tanpa infrastruktur database server.</li>
+            </ul>
+          </article>
+
+          <article class="panel about-card">
+            <div class="about-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+            <h3>Analisis Perbandingan 2023 &amp; 2024</h3>
+            <p>
+              Setiap kecamatan dibandingkan berdasarkan total unit usaha (gabungan Usaha Mikro, Usaha Kecil, dan Usaha Menengah) antara tahun 2023 dan tahun 2024 dengan perhitungan otomatis:
+            </p>
+            <div class="formula-box">
+              <div><strong>Selisih</strong> = Jumlah UMKM 2024 &minus; Jumlah UMKM 2023</div>
+              <div><strong>Pertumbuhan (%)</strong> = ((Jumlah 2024 &minus; Jumlah 2023) / Jumlah 2023) &times; 100%</div>
+            </div>
+          </article>
+
+          <article class="panel about-card">
+            <div class="about-icon about-icon-green"><i class="fa-solid fa-file-excel"></i></div>
+            <h3>Sumber Data Resmi</h3>
+            <p>
+              Seluruh angka UMKM pada aplikasi ini dibaca langsung dari file Excel resmi (<strong>Dinas Perdagangan, Koperasi dan UMKM Kabupaten Rembang</strong> — Tahun Anggaran 2025, data tahun 2022–2024) menggunakan pustaka SheetJS di sisi klien.
+            </p>
+            <ul class="about-list">
+              <li><strong>Usaha Mikro:</strong> Penjualan tahunan maksimal Rp2 miliar.</li>
+              <li><strong>Usaha Kecil:</strong> Penjualan tahunan &gt; Rp2 miliar s.d. Rp15 miliar.</li>
+              <li><strong>Usaha Menengah:</strong> Penjualan tahunan &gt; Rp15 miliar s.d. Rp50 miliar.</li>
+            </ul>
+          </article>
+
+          <article class="panel about-card">
+            <div class="about-icon"><i class="fa-solid fa-draw-polygon"></i></div>
+            <h3>Pemetaan Menggunakan QGIS</h3>
+            <p>
+              Peta batas administrasi kecamatan Kabupaten Rembang diolah menggunakan perangkat lunak <strong>QGIS</strong> dan diekspor ke dalam format <strong>GeoJSON</strong> (<code>map/umkm_rembang.geojson</code> dan <code>map/rembang.geojson</code>). Sistem secara otomatis melakukan <em>attribute join</em> berdasarkan nama kecamatan antara file GeoJSON dan data Excel.
+            </p>
+          </article>
+
+          <article class="panel about-card">
+            <div class="about-icon about-icon-green"><i class="fa-solid fa-code"></i></div>
+            <h3>Teknologi yang Digunakan</h3>
+            <div class="tech-badges">
+              <span class="tech-badge"><i class="fa-brands fa-html5"></i> HTML5</span>
+              <span class="tech-badge"><i class="fa-brands fa-css3-alt"></i> CSS3</span>
+              <span class="tech-badge"><i class="fa-brands fa-js"></i> JavaScript ES6+</span>
+              <span class="tech-badge"><i class="fa-solid fa-leaf"></i> Leaflet.js</span>
+              <span class="tech-badge"><i class="fa-solid fa-chart-column"></i> Chart.js</span>
+              <span class="tech-badge"><i class="fa-solid fa-file-excel"></i> SheetJS (xlsx)</span>
+              <span class="tech-badge"><i class="fa-solid fa-map"></i> GeoJSON (QGIS)</span>
+            </div>
+            <p class="tech-note">Berjalan sepenuhnya secara statis di browser tanpa backend maupun database.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>WebGIS Persebaran UMKM Kabupaten Rembang</strong>
+        <span>&bull; Analisis Perbandingan Tahun 2023&ndash;2024</span>
+      </div>
+      <div class="footer-right">
+        <span>Data: Dindagkopukm Kab. Rembang &bull; Peta: QGIS GeoJSON &amp; Leaflet.js</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Libraries via CDN -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
+
+  <!-- Modular Application Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
